@@ -6,13 +6,14 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../../context/AuthContext';
 import Input from '../common/Input';
 import Button from '../common/Button';
-import { FiUser, FiMail, FiLock, FiCheckSquare, FiAlertCircle, FiEye, FiEyeOff } from 'react-icons/fi';
+import { FiUser, FiMail, FiLock, FiAlertCircle, FiEye, FiEyeOff } from 'react-icons/fi';
 
 const RegisterForm: React.FC = () => {
   const router = useRouter();
   const { registerUser, clearError } = useAuth();
 
-  const [name,            setName]            = useState('');
+  const [firstName,       setFirstName]       = useState('');
+  const [lastName,        setLastName]        = useState('');
   const [email,           setEmail]           = useState('');
   const [password,        setPassword]        = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -28,19 +29,21 @@ const RegisterForm: React.FC = () => {
   const validate = (): boolean => {
     const errors: Record<string, string> = {};
 
-    if (!name.trim())            errors.name = 'Full name is required';
-    else if (name.trim().length < 2) errors.name = 'Name must be at least 2 characters';
+    if (!firstName.trim())                 errors.firstName = 'First name is required';
+    else if (firstName.trim().length < 2)  errors.firstName = 'First name must be at least 2 characters';
 
-    if (!email.trim())           errors.email = 'Email address is required';
+    if (!lastName.trim())                  errors.lastName = 'Last name is required';
+
+    if (!email.trim())                     errors.email = 'Email address is required';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Please enter a valid email';
 
-    if (!password)               errors.password = 'Password is required';
-    else if (password.length < 6) errors.password = 'Password must be at least 6 characters';
+    if (!password)                         errors.password = 'Password is required';
+    else if (password.length < 6)           errors.password = 'Password must be at least 6 characters';
 
-    if (!confirmPassword)        errors.confirmPassword = 'Please confirm your password';
+    if (!confirmPassword)                  errors.confirmPassword = 'Please confirm your password';
     else if (password !== confirmPassword) errors.confirmPassword = 'Passwords do not match';
 
-    if (!agreeTerms)             errors.terms = 'You must agree to the Terms of Service';
+    if (!agreeTerms)                       errors.terms = 'You must agree to the Terms of Service';
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -49,7 +52,8 @@ const RegisterForm: React.FC = () => {
   // ─── Handle form submit ──────────────────────────────────
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('[Register] Form submitted', { name, email });
+    const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+    console.log('[Register] Form submitted', { fullName, email });
 
     if (!validate()) {
       console.log('[Register] Validation failed', fieldErrors);
@@ -62,7 +66,7 @@ const RegisterForm: React.FC = () => {
 
     try {
       console.log('[Register] Calling registerUser API...');
-      const response = await registerUser(name.trim(), email.trim().toLowerCase(), password, confirmPassword);
+      const response = await registerUser(fullName, email.trim().toLowerCase(), password, confirmPassword);
       console.log('[Register] API response:', response);
 
       if (response.success) {
@@ -110,27 +114,48 @@ const RegisterForm: React.FC = () => {
   return (
     <div className="space-y-5">
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        {/* Full Name */}
-        <div>
-          <Input
-            id="reg-name"
-            label="Full Name"
-            type="text"
-            value={name}
-            onChange={e => { setName(e.target.value); setFieldErrors(p => ({ ...p, name: '' })); }}
-            placeholder="Jane Doe"
-            icon={<FiUser />}
-            error={fieldErrors.name}
-            autoComplete="name"
-          />
-          {fieldErrors.name && (
-            <p className="text-[11px] text-rose-500 font-semibold mt-1 flex items-center gap-1">
-              <FiAlertCircle className="flex-shrink-0" /> {fieldErrors.name}
-            </p>
-          )}
+        {/* First Name & Last Name in 2 columns */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <Input
+              id="reg-first-name"
+              label="First Name"
+              type="text"
+              value={firstName}
+              onChange={e => { setFirstName(e.target.value); setFieldErrors(p => ({ ...p, firstName: '' })); }}
+              placeholder="Jane"
+              icon={<FiUser />}
+              error={fieldErrors.firstName}
+              autoComplete="given-name"
+            />
+            {fieldErrors.firstName && (
+              <p className="text-[11px] text-rose-500 font-semibold mt-1 flex items-center gap-1">
+                <FiAlertCircle className="flex-shrink-0" /> {fieldErrors.firstName}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <Input
+              id="reg-last-name"
+              label="Last Name"
+              type="text"
+              value={lastName}
+              onChange={e => { setLastName(e.target.value); setFieldErrors(p => ({ ...p, lastName: '' })); }}
+              placeholder="Doe"
+              icon={<FiUser />}
+              error={fieldErrors.lastName}
+              autoComplete="family-name"
+            />
+            {fieldErrors.lastName && (
+              <p className="text-[11px] text-rose-500 font-semibold mt-1 flex items-center gap-1">
+                <FiAlertCircle className="flex-shrink-0" /> {fieldErrors.lastName}
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Email */}
+        {/* Email Address */}
         <div>
           <Input
             id="reg-email"
@@ -178,27 +203,19 @@ const RegisterForm: React.FC = () => {
           )}
         </div>
 
-        {/* Confirm Password */}
-        <div className="relative">
+        {/* Confirm Password (No eye toggle icon on the right side) */}
+        <div>
           <Input
             id="reg-confirm-password"
             label="Confirm Password"
-            type={showConfirm ? 'text' : 'password'}
+            type="password"
             value={confirmPassword}
             onChange={e => { setConfirmPassword(e.target.value); setFieldErrors(p => ({ ...p, confirmPassword: '' })); }}
             placeholder="Re-enter your password"
-            icon={<FiCheckSquare />}
+            icon={<FiLock />}
             error={fieldErrors.confirmPassword}
             autoComplete="new-password"
           />
-          <button
-            type="button"
-            onClick={() => setShowConfirm(!showConfirm)}
-            className="absolute right-3 top-8 text-gray-400 hover:text-gray-600 transition-colors"
-            tabIndex={-1}
-          >
-            {showConfirm ? <FiEyeOff className="w-4 h-4" /> : <FiEye className="w-4 h-4" />}
-          </button>
           {fieldErrors.confirmPassword && (
             <p className="text-[11px] text-rose-500 font-semibold mt-1 flex items-center gap-1">
               <FiAlertCircle className="flex-shrink-0" /> {fieldErrors.confirmPassword}

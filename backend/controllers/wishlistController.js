@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Wishlist = require('../models/Wishlist');
 const Product = require('../models/Product');
 
@@ -18,8 +19,6 @@ exports.getWishlist = async (req, res, next) => {
   }
 };
 
-const mongoose = require('mongoose');
-
 // @desc    Toggle item in wishlist (Add/Remove)
 // @route   POST /api/wishlist
 // @access  Private
@@ -28,7 +27,7 @@ exports.toggleWishlist = async (req, res, next) => {
     const { productId } = req.body;
     let targetProductId = productId;
 
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       const anyProduct = await Product.findOne();
       if (anyProduct) {
         targetProductId = anyProduct._id;
@@ -65,11 +64,11 @@ exports.toggleWishlist = async (req, res, next) => {
       wishlist = new Wishlist({ user: req.user.id, products: [] });
     }
 
-    const isExist = wishlist.products.some(pId => pId.toString() === targetProductId.toString());
+    const isExist = wishlist.products.some(pId => pId && pId.toString() === targetProductId.toString());
 
     if (isExist) {
       // Remove
-      wishlist.products = wishlist.products.filter(pId => pId.toString() !== targetProductId.toString());
+      wishlist.products = wishlist.products.filter(pId => pId && pId.toString() !== targetProductId.toString());
     } else {
       // Add
       wishlist.products.push(targetProductId);

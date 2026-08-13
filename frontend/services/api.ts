@@ -47,7 +47,7 @@ api.interceptors.response.use(
 
     if (!status) {
       // Network error (no response at all — server offline, CORS, etc.)
-      console.error(`[API] 🔴 Network error on ${error.config?.url}:`, message);
+      console.warn(`[API] 🔴 Network error on ${error.config?.url}:`, message);
     } else if (status >= 500) {
       // Server errors — real problems
       console.error(`[API] ❌ ${error.config?.url} → ${status}:`, message);

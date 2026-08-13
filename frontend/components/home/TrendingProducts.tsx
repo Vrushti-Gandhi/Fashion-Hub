@@ -89,7 +89,12 @@ const TrendingProducts: React.FC = () => {
         if (res.data?.success && Array.isArray(res.data.products) && res.data.products.length > 0) {
           setProducts(deduplicateProducts(res.data.products));
         } else {
-          setProducts(deduplicateProducts(fallbackTrending as any));
+          const latestRes = await api.get('/products?limit=4', { signal: controller.signal });
+          if (latestRes.data?.success && Array.isArray(latestRes.data.products) && latestRes.data.products.length > 0) {
+            setProducts(deduplicateProducts(latestRes.data.products));
+          } else {
+            setProducts(deduplicateProducts(fallbackTrending as any));
+          }
         }
       } catch {
         setProducts(deduplicateProducts(fallbackTrending as any));

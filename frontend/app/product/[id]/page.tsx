@@ -12,6 +12,7 @@ import { useCart } from '../../../context/CartContext';
 import { useWishlist } from '../../../context/WishlistContext';
 import api from '../../../services/api';
 import { mockProducts } from '../../../lib/data';
+import { getImageUrl } from '../../../lib/utils';
 import { FiHeart, FiShoppingBag, FiMinus, FiPlus, FiStar, FiMessageSquare } from 'react-icons/fi';
 
 const mockProduct = {
@@ -223,7 +224,7 @@ const ProductDetailsPage: React.FC = () => {
                       activeImage === img ? 'border-pink-500 ring-1 ring-pink-500' : 'border-gray-200'
                     }`}
                   >
-                    <Image src={img} alt={`Thumb ${i}`} fill className="object-cover" />
+                    <Image src={getImageUrl(img)} alt={`Thumb ${i}`} fill className="object-cover" />
                   </button>
                 ))}
               </div>
@@ -232,7 +233,7 @@ const ProductDetailsPage: React.FC = () => {
             {/* Main display */}
             <div className="relative aspect-[3/4] w-full order-1 md:order-2 bg-gray-50 dark:bg-[#1b1b1f] rounded-[32px] overflow-hidden">
               <Image
-                src={activeImage || product.images[0]}
+                src={getImageUrl(activeImage || product.images?.[0])}
                 alt={product.name}
                 fill
                 priority

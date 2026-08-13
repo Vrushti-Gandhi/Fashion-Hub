@@ -14,7 +14,7 @@ import api from '../../services/api';
 import { mockProducts } from '../../lib/data';
 import { Product } from '../../types/product';
 
-export default function SearchPage() {
+function SearchContent() {
   const searchParams = useSearchParams();
   const query = searchParams.get('q') || '';
 
@@ -165,5 +165,13 @@ export default function SearchPage() {
 
       <Footer />
     </>
+  );
+}
+
+export default function SearchPage() {
+  return (
+    <React.Suspense fallback={<p className="text-center p-12">Loading Search Results...</p>}>
+      <SearchContent />
+    </React.Suspense>
   );
 }

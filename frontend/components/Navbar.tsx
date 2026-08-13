@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
@@ -9,9 +9,17 @@ import { useWishlist } from '../context/WishlistContext';
 import { FiHeart, FiShoppingBag, FiUser, FiMenu, FiX, FiLogOut, FiSettings, FiSearch } from 'react-icons/fi';
 import { motion, AnimatePresence } from 'framer-motion';
 
+function SearchParamListener({ onSearchQuery }: { onSearchQuery: (q: string) => void }) {
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q) onSearchQuery(q);
+  }, [searchParams, onSearchQuery]);
+  return null;
+}
+
 const Navbar: React.FC = () => {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user, logoutUser } = useAuth();
   const { cart } = useCart();
   const { wishlist } = useWishlist();
@@ -20,11 +28,6 @@ const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-
-  useEffect(() => {
-    const q = searchParams.get('q');
-    if (q) setSearchQuery(q);
-  }, [searchParams]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -57,6 +60,9 @@ const Navbar: React.FC = () => {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <SearchParamListener onSearchQuery={setSearchQuery} />
+      </Suspense>
       <header
         className={`glass-nav fixed top-0 left-0 w-full z-50 transition-all duration-300 ${
           isScrolled ? 'shadow-md py-3' : 'py-5'

@@ -19,6 +19,7 @@ const CheckoutPage: React.FC = () => {
   const totals = getCartTotals();
 
   // Address Form States
+  const [houseNumber, setHouseNumber] = useState('');
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
@@ -64,7 +65,8 @@ const CheckoutPage: React.FC = () => {
 
     setSubmitting(true);
 
-    const shippingAddress = { street, city, state, postalCode, country };
+    const fullStreet = houseNumber ? `${houseNumber}, ${street}` : street;
+    const shippingAddress = { street: fullStreet, city, state, postalCode, country };
 
     // Format items matching backend model requirements
     const orderItems = cart.items.map(item => ({
@@ -181,14 +183,24 @@ const CheckoutPage: React.FC = () => {
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="md:col-span-2 space-y-1.5">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">House / Flat / Building No.</label>
+                  <input
+                    type="text"
+                    value={houseNumber}
+                    onChange={(e) => setHouseNumber(e.target.value)}
+                    placeholder="Flat 402, Rosewood Heights"
+                    className="w-full text-xs border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-pink-500 bg-white"
+                  />
+                </div>
+                <div className="space-y-1.5">
                   <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">Street Address</label>
                   <input
                     type="text"
                     required
                     value={street}
                     onChange={(e) => setStreet(e.target.value)}
-                    placeholder="Apartment, Suit, Street Name"
+                    placeholder="12 MG Road, Bandra West"
                     className="w-full text-xs border border-gray-200 dark:border-white/10 rounded-xl px-4 py-2.5 outline-none focus:border-pink-500 bg-white"
                   />
                 </div>

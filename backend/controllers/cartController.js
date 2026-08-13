@@ -1,5 +1,14 @@
 const Cart = require('../models/Cart');
 const Product = require('../models/Product');
+const mongoose = require('mongoose');
+
+// Helper: Filter out deleted/null products from cart
+const cleanCartItems = (cart) => {
+  if (cart && Array.isArray(cart.items)) {
+    cart.items = cart.items.filter(item => item && item.product !== null && item.product !== undefined);
+  }
+  return cart;
+};
 
 // @desc    Get current user's cart
 // @route   GET /api/cart
@@ -10,6 +19,8 @@ exports.getCart = async (req, res, next) => {
 
     if (!cart) {
       cart = await Cart.create({ user: req.user.id, items: [] });
+    } else {
+      cart = cleanCartItems(cart);
     }
 
     res.status(200).json({ success: true, cart });
@@ -17,8 +28,6 @@ exports.getCart = async (req, res, next) => {
     next(error);
   }
 };
-
-const mongoose = require('mongoose');
 
 // @desc    Add item to cart
 // @route   POST /api/cart
@@ -28,7 +37,7 @@ exports.addToCart = async (req, res, next) => {
     const { productId, quantity, size, color } = req.body;
     let targetProductId = productId;
 
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
+    if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
       const anyProduct = await Product.findOne();
       if (anyProduct) {
         targetProductId = anyProduct._id;
@@ -65,9 +74,12 @@ exports.addToCart = async (req, res, next) => {
       cart = new Cart({ user: req.user.id, items: [] });
     }
 
+    // Clean null items from cart.items
+    cart.items = cart.items.filter(item => item && item.product);
+
     // Check if item already exists in cart with same product, size, and color
     const existingItemIndex = cart.items.findIndex(
-      item => item.product.toString() === targetProductId.toString() &&
+      item => item.product && item.product.toString() === targetProductId.toString() &&
               (item.size === size || (!item.size && !size)) &&
               (item.color === color || (!item.color && !color))
     );
@@ -87,7 +99,8 @@ exports.addToCart = async (req, res, next) => {
     await cart.save();
 
     // Fetch updated cart populated
-    const populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    let populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    populatedCart = cleanCartItems(populatedCart);
 
     res.status(200).json({ success: true, cart: populatedCart, message: '🛒 Product added to cart successfully!' });
   } catch (error) {
@@ -116,7 +129,8 @@ exports.updateCartQuantity = async (req, res, next) => {
     cart.updatedAt = Date.now();
     await cart.save();
 
-    const populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    let populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    populatedCart = cleanCartItems(populatedCart);
 
     res.status(200).json({ success: true, cart: populatedCart });
   } catch (error) {
@@ -135,13 +149,13 @@ exports.removeFromCart = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Cart not found' });
     }
 
-    // Filter out item
-    cart.items = cart.items.filter(item => item._id.toString() !== req.params.itemId);
+    cart.items = cart.items.filter(item => item && item._id && item._id.toString() !== req.params.itemId);
 
     cart.updatedAt = Date.now();
     await cart.save();
 
-    const populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    let populatedCart = await Cart.findOne({ user: req.user.id }).populate('items.product');
+    populatedCart = cleanCartItems(populatedCart);
 
     res.status(200).json({ success: true, cart: populatedCart });
   } catch (error) {

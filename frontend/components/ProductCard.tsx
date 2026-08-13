@@ -8,6 +8,8 @@ import { useCart } from '../context/CartContext';
 import { Product } from '../types/product';
 import { FiHeart, FiEye, FiShoppingBag, FiStar } from 'react-icons/fi';
 
+import { getImageUrl } from '../lib/utils';
+
 interface ProductCardProps {
   product: Product;
   onQuickView?: (product: Product) => void;
@@ -39,17 +41,16 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const { addToCart } = useCart();
 
-  const fallback = getSmartFallbackImage(product);
-
   const [imgSrc, setImgSrc] = React.useState<string>(() => {
-    const first = product?.images?.[0];
-    return (first && typeof first === 'string' && first.startsWith('http')) ? first : fallback;
+    if (product?.images && product.images.length > 0) {
+      return getImageUrl(product.images[0]);
+    }
+    return getSmartFallbackImage(product);
   });
 
   React.useEffect(() => {
-    const first = product?.images?.[0];
-    if (first && typeof first === 'string' && first.startsWith('http')) {
-      setImgSrc(first);
+    if (product?.images && product.images.length > 0) {
+      setImgSrc(getImageUrl(product.images[0]));
     } else {
       setImgSrc(getSmartFallbackImage(product));
     }
@@ -92,6 +93,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onQuickView }) => {
           src={imgSrc}
           alt={product.name || 'Fashion Product'}
           fill
+          unoptimized
           onError={() => setImgSrc(getSmartFallbackImage(product))}
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"

@@ -289,7 +289,7 @@ const ForgotPasswordForm: React.FC = () => {
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Re-enter new password"
-            icon={<FiCheckSquare />}
+            icon={<FiLock />}
           />
 
           <Button type="submit" loading={loading} fullWidth size="lg">

@@ -6,6 +6,7 @@
  * ──────────────────────────────────────────────────────────
  */
 
+const mongoose   = require('mongoose');
 const Order      = require('../models/Order');
 const Product    = require('../models/Product');
 const User       = require('../models/User');
@@ -358,12 +359,40 @@ exports.getAllProducts = async (req, res, next) => {
   }
 };
 
+// Helper to resolve category ID from string name or ObjectId
+const resolveCategoryDocId = async (catInput) => {
+  if (!catInput) return null;
+  if (mongoose.Types.ObjectId.isValid(catInput) && String(catInput).length === 24) {
+    return catInput;
+  }
+  const strCat = String(catInput).trim();
+  let catDoc = await Category.findOne({
+    $or: [
+      { name: { $regex: `^${strCat}$`, $options: 'i' } },
+      { slug: { $regex: `^${strCat}$`, $options: 'i' } }
+    ]
+  });
+  if (!catDoc) {
+    catDoc = await Category.create({
+      name: strCat,
+      image: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?q=80&w=600&auto=format&fit=crop'
+    });
+  }
+  return catDoc._id;
+};
+
 // @desc    Create product
 // @route   POST /api/admin/products
 exports.createProduct = async (req, res, next) => {
   try {
     const { name, description, price, discountPrice, category, sizes, colors, stock, sku, brand,
             status, isFeatured, isTrending, isBestSeller, isNewArrival } = req.body;
+
+    if (!name || !description || price === undefined || !category) {
+      return res.status(400).json({ success: false, message: 'Please provide required fields: Name, Description, Price, and Category.' });
+    }
+
+    const categoryId = await resolveCategoryDocId(category);
 
     // Handle uploaded images (multer gives req.files)
     let images = [];
@@ -372,15 +401,22 @@ exports.createProduct = async (req, res, next) => {
     } else if (req.body.images) {
       images = Array.isArray(req.body.images) ? req.body.images : [req.body.images];
     }
+    if (images.length === 0) {
+      images = ['https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop'];
+    }
 
     const product = await Product.create({
-      name, description,
+      name,
+      description,
       price: parseFloat(price),
       discountPrice: parseFloat(discountPrice) || 0,
-      images, category, brand, sku: sku || '',
-      sizes:  sizes  ? (Array.isArray(sizes)  ? sizes  : sizes.split(','))  : [],
-      colors: colors ? (Array.isArray(colors) ? colors : colors.split(',')) : [],
-      stock:  parseInt(stock) || 0,
+      images,
+      category: categoryId,
+      brand: brand || 'Fashion Hub',
+      sku: sku || '',
+      sizes:  sizes  ? (Array.isArray(sizes)  ? sizes  : String(sizes).split(',').map(s => s.trim()).filter(Boolean))  : ['S', 'M', 'L', 'XL'],
+      colors: colors ? (Array.isArray(colors) ? colors : String(colors).split(',').map(c => c.trim()).filter(Boolean)) : ['Pink', 'White', 'Black'],
+      stock:  stock !== undefined ? parseInt(stock) : 10,
       status:       status       || 'Active',
       isFeatured:   isFeatured   === 'true' || isFeatured   === true,
       isTrending:   isTrending   === 'true' || isTrending   === true,
@@ -404,6 +440,11 @@ exports.updateProduct = async (req, res, next) => {
     const { name, description, price, discountPrice, category, sizes, colors,
             stock, sku, brand, status, isFeatured, isTrending, isBestSeller, isNewArrival } = req.body;
 
+    let categoryId = product.category;
+    if (category) {
+      categoryId = await resolveCategoryDocId(category);
+    }
+
     let images = product.images;
     if (req.files && req.files.length > 0) {
       images = req.files.map(f => `/uploads/${f.filename}`);
@@ -414,12 +455,17 @@ exports.updateProduct = async (req, res, next) => {
     const updated = await Product.findByIdAndUpdate(
       req.params.id,
       {
-        name, description, images, category, brand, sku,
+        name: name || product.name,
+        description: description || product.description,
+        images,
+        category: categoryId,
+        brand: brand !== undefined ? brand : product.brand,
+        sku: sku !== undefined ? sku : product.sku,
         price: price ? parseFloat(price) : product.price,
         discountPrice: discountPrice !== undefined ? parseFloat(discountPrice) : product.discountPrice,
         stock: stock !== undefined ? parseInt(stock) : product.stock,
-        sizes:  sizes  ? (Array.isArray(sizes)  ? sizes  : sizes.split(','))  : product.sizes,
-        colors: colors ? (Array.isArray(colors) ? colors : colors.split(',')) : product.colors,
+        sizes:  sizes  ? (Array.isArray(sizes)  ? sizes  : String(sizes).split(',').map(s => s.trim()).filter(Boolean))  : product.sizes,
+        colors: colors ? (Array.isArray(colors) ? colors : String(colors).split(',').map(c => c.trim()).filter(Boolean)) : product.colors,
         status:       status       !== undefined ? status                              : product.status,
         isFeatured:   isFeatured   !== undefined ? (isFeatured   === 'true' || isFeatured   === true) : product.isFeatured,
         isTrending:   isTrending   !== undefined ? (isTrending   === 'true' || isTrending   === true) : product.isTrending,

@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 
+import { getImageUrl } from '../../lib/utils';
+
 interface ImageGalleryProps {
   images: string[];
   alt: string;
@@ -10,6 +12,8 @@ interface ImageGalleryProps {
 
 const ImageGallery: React.FC<ImageGalleryProps> = ({ images, alt }) => {
   const [activeImage, setActiveImage] = useState(images[0] || '');
+
+  const mainSrc = getImageUrl(activeImage || images[0]);
 
   return (
     <div className="flex flex-col md:flex-row gap-4 w-full select-none">
@@ -26,9 +30,10 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images, alt }) => {
               aria-label={`View thumbnail image ${i + 1}`}
             >
               <Image
-                src={img}
+                src={getImageUrl(img)}
                 alt={`${alt} thumbnail ${i + 1}`}
                 fill
+                unoptimized
                 className="object-cover"
                 sizes="80px"
               />
@@ -40,10 +45,11 @@ const ImageGallery: React.FC<ImageGalleryProps> = ({ images, alt }) => {
       {/* Main active image */}
       <div className="relative aspect-[3/4] w-full order-1 md:order-2 bg-gray-50 dark:bg-[#1b1b1f] rounded-[32px] overflow-hidden border border-gray-100 dark:border-white/5">
         <Image
-          src={activeImage || images[0] || 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?q=80&w=600&auto=format&fit=crop'}
+          src={mainSrc}
           alt={alt}
           fill
           priority
+          unoptimized
           className="object-cover"
           sizes="(max-width: 768px) 100vw, 50vw"
         />
